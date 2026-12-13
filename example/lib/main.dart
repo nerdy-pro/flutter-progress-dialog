@@ -1,9 +1,6 @@
-// Use the same built-in UI libraries as the 2.x package.
-// ignore: deprecated_member_use
-import 'package:flutter/cupertino.dart';
-// ignore: deprecated_member_use
-import 'package:flutter/material.dart';
+import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter_future_progress_dialog/flutter_future_progress_dialog.dart';
+import 'package:material_ui/material_ui.dart';
 
 void main() {
   runApp(const MyApp());
@@ -58,7 +55,7 @@ class ExamplePage extends StatelessWidget {
   Future<void> _onMaterial(BuildContext context) async {
     final result = await showProgressDialog(
       context: context,
-      future: () => _successTask(),
+      future: _successTask,
     );
     if (!context.mounted) return;
     _showResult(context, result);
@@ -67,7 +64,7 @@ class ExamplePage extends StatelessWidget {
   Future<void> _onCupertino(BuildContext context) async {
     final result = await showCupertinoProgressDialog(
       context: context,
-      future: () => _successTask(),
+      future: _successTask,
     );
     if (!context.mounted) return;
     _showResult(context, result);
@@ -76,7 +73,7 @@ class ExamplePage extends StatelessWidget {
   Future<void> _onCustom(BuildContext context) async {
     final result = await showProgressDialog(
       context: context,
-      future: () => _successTask(),
+      future: _successTask,
       builder: (context) => const Dialog(
         child: Padding(
           padding: EdgeInsets.all(24),
@@ -100,7 +97,7 @@ class ExamplePage extends StatelessWidget {
   Future<void> _onCancellable(BuildContext context) async {
     final result = await showProgressDialog(
       context: context,
-      future: () => _slowTask(),
+      future: _slowTask,
       builder: (dialogContext) => Dialog(
         child: Padding(
           padding: const EdgeInsets.all(24),
@@ -126,7 +123,7 @@ class ExamplePage extends StatelessWidget {
   Future<void> _onFailure(BuildContext context) async {
     final result = await showProgressDialog(
       context: context,
-      future: () => _failingTask(),
+      future: _failingTask,
     );
     if (!context.mounted) return;
     _showResult(context, result);

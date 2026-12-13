@@ -39,7 +39,7 @@ The private `Task<T>.result()` extension converts task values to `Success` and c
 
 `showAdaptiveProgressDialog` reads `Theme.of(context).platform` to honor theme overrides and support Flutter Web. It selects Cupertino on iOS and macOS and Material elsewhere. Forward shared options such as `barrierColor` to both branches.
 
-Keep the Flutter SDK's Material and Cupertino imports in 2.x so existing apps retain their themes and localizations. Limit deprecation suppressions to these imports. Moving to standalone UI packages requires a major release.
+Version 3 requires Flutter 3.47.0 and Dart 3.13.0 or later. Use `package:material_ui/material_ui.dart` and `package:cupertino_ui/cupertino_ui.dart` in the library, tests, and example. Keep `package:flutter/widgets.dart` for shared framework APIs. The 2.x line uses the SDK's legacy UI libraries, whose theme and localization types are distinct from the standalone versions.
 
 ### Result type
 

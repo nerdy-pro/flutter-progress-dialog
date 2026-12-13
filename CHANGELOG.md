@@ -1,3 +1,14 @@
+## 3.0.0
+
+### Breaking changes
+
+* Requires Flutter 3.47.0 or later and Dart 3.13.0 or later.
+* Dialogs now use the standalone `material_ui` and `cupertino_ui` packages.
+  Apps using the SDK's legacy UI imports may lose their theme or encounter
+  missing localizations. Stay on 2.x until you migrate your app, or review
+  [Flutter's guidance for unmigrated apps](https://docs.flutter.dev/release/breaking-changes/material-ui-and-cupertino-ui#using-migrated-dependencies-in-an-unmigrated-app).
+  The dialog functions and `ProgressDialogResult` variants remain unchanged.
+
 ## 2.0.1
 
 * Fixed `showAdaptiveProgressDialog` ignoring `barrierColor` on iOS and macOS.

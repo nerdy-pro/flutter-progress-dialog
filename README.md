@@ -22,15 +22,19 @@ Developed and maintained by [Nerdy Pro](https://nerdy.pro).
 - [Usage](#usage)
 - [API reference](#api-reference)
 - [FAQ](#faq)
+- [Migrating from 2.x](#migrating-from-2x)
 - [Migrating from 1.x](#migrating-from-1x)
 - [Known limitations](#known-limitations)
 - [License](#license)
 
 ## Quick start
 
-Install the package, then wrap any `Future` in `showProgressDialog`:
+Version 3 uses Flutter's standalone UI packages. If your app still uses the SDK's Material or Cupertino imports, [check the migration guide](#migrating-from-2x) before upgrading.
+
+After [installation](#installation), call `showProgressDialog` from a widget under `MaterialApp` from `material_ui`.
 
 ```dart
+import 'package:flutter/widgets.dart';
 import 'package:flutter_future_progress_dialog/flutter_future_progress_dialog.dart';
 
 Future<String> fetchData() async {
@@ -108,9 +112,9 @@ The dialog is closed for you on every path, errors are captured instead of escap
 
 | | |
 |---|---|
-| **Flutter SDK** | `>=3.35.0` |
-| **Dart SDK** | `^3.9.0` |
-| **Dependencies** | None beyond the Flutter SDK |
+| **Flutter SDK** | `>=3.47.0` |
+| **Dart SDK** | `^3.13.0` |
+| **UI packages** | [material_ui](https://pub.dev/packages/material_ui) and [cupertino_ui](https://pub.dev/packages/cupertino_ui) |
 | **License** | MIT |
 
 Supported platforms, as reported on [pub.dev](https://pub.dev/packages/flutter_future_progress_dialog):
@@ -134,7 +138,7 @@ Or add it to `pubspec.yaml` manually:
 
 ```yaml
 dependencies:
-  flutter_future_progress_dialog: ^2.0.1
+  flutter_future_progress_dialog: ^3.0.0
 ```
 
 Then import it:
@@ -320,9 +324,28 @@ Yes. `flutter_future_progress_dialog` supports all six Flutter platforms — And
 
 Yes, if you use the `BuildContext` afterwards. `showProgressDialog` closes its own dialog, but your `context` may still have been unmounted while the task was running, so guard any subsequent use of it as you would after any `await`.
 
+## Migrating from 2.x
+
+Version 3 keeps the dialog functions and result types from 2.x. The breaking change is how the dialogs find your app's theme and localizations. The standalone UI packages define their own Dart types, so a dialog in an app using the legacy SDK imports can fall back to a default theme or fail with `No MaterialLocalizations found`.
+
+**If your app still uses the SDK's UI libraries**, keep `flutter_future_progress_dialog: ^2.0.0` until you migrate. Flutter documents [using migrated dependencies in an unmigrated app](https://docs.flutter.dev/release/breaking-changes/material-ui-and-cupertino-ui#using-migrated-dependencies-in-an-unmigrated-app), including the limits of temporary workarounds.
+
+**To upgrade to 3.x**, follow these steps.
+
+1. Use Flutter 3.47.0 or later with Dart 3.13.0 or later.
+2. Follow [Flutter's UI migration guide](https://docs.flutter.dev/release/breaking-changes/material-ui-and-cupertino-ui). Add the UI packages your app imports directly and update the imports in your app root, custom dialog builders, and tests.
+
+   | Legacy import | Standalone import |
+   |---|---|
+   | `package:flutter/material.dart` | `package:material_ui/material_ui.dart` |
+   | `package:flutter/cupertino.dart` | `package:cupertino_ui/cupertino_ui.dart` |
+
+3. Set `flutter_future_progress_dialog: ^3.0.0` in `pubspec.yaml` and run `flutter pub get`.
+4. Open the dialogs your app uses and check their colors, localizations, and any `ThemeData.platform` overrides. Existing task callbacks and result switches need no changes.
+
 ## Migrating from 1.x
 
-Version 2.0.0 has two breaking changes.
+Version 2.0.0 introduced two breaking changes. If you are upgrading directly to 3.x, also follow [Migrating from 2.x](#migrating-from-2x).
 
 ### `ProgressDialogResult` has a third variant
 

@@ -1,19 +1,12 @@
-// Keep Flutter's built-in UI library for compatibility with 2.x apps.
-// ignore: deprecated_member_use
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// A Material-styled dialog that displays a centered [CircularProgressIndicator].
 ///
 /// Used as the default UI for [showProgressDialog] and [showAdaptiveProgressDialog]
 /// on non-Apple platforms.
-class ProgressBarDialog extends StatefulWidget {
+class ProgressBarDialog extends StatelessWidget {
   const ProgressBarDialog({super.key});
 
-  @override
-  State<StatefulWidget> createState() => _ProgressBarDialogState();
-}
-
-class _ProgressBarDialogState extends State<ProgressBarDialog> {
   @override
   Widget build(BuildContext context) {
     return const Dialog(

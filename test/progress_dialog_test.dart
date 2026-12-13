@@ -1,13 +1,10 @@
 import 'dart:async';
 
-// Exercise the same Flutter SDK widgets that 2.x consumers use.
-// ignore: deprecated_member_use
-import 'package:flutter/cupertino.dart';
-// ignore: deprecated_member_use
-import 'package:flutter/material.dart';
+import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter_future_progress_dialog/flutter_future_progress_dialog.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 void main() {
   testWidgets('showProgressDialog completes with some value',
@@ -44,6 +41,60 @@ void main() {
     final result = await completer.future;
     expect(result.runtimeType, Success<String>);
     expect((result as Success<String>).value, 'ok');
+  });
+
+  testWidgets('Material dialog captures a local theme and uses the app locale on the root navigator',
+      (WidgetTester tester) async {
+    const color = Color(0xff285894);
+    await tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: GlobalMaterialLocalizations.delegates,
+        supportedLocales: const [Locale('fr')],
+        home: Theme(
+          data: ThemeData(primaryColor: color),
+          child: const Scaffold(),
+        ),
+      ),
+    );
+    final context = tester.element(find.byType(Scaffold));
+    final label = MaterialLocalizations.of(context).modalBarrierDismissLabel;
+    final task = Completer<void>();
+    final result = showProgressDialog(context: context, future: () => task.future);
+    await tester.pump();
+    await tester.pump();
+
+    final dialog = tester.element(find.byType(CircularProgressIndicator));
+    expect(Theme.of(dialog).primaryColor, color);
+    expect(ModalRoute.of(dialog)!.barrierLabel, label);
+    task.complete();
+    await tester.pumpAndSettle();
+    expect(await result, isA<Success<void>>());
+  });
+
+  testWidgets('Cupertino dialog uses the host theme and localized barrier label',
+      (WidgetTester tester) async {
+    const color = Color(0xff285894);
+    await tester.pumpWidget(
+      const CupertinoApp(
+        localizationsDelegates: GlobalCupertinoLocalizations.delegates,
+        supportedLocales: [Locale('fr')],
+        theme: CupertinoThemeData(primaryColor: color),
+        home: CupertinoPageScaffold(child: SizedBox()),
+      ),
+    );
+    final context = tester.element(find.byType(CupertinoPageScaffold));
+    final label = CupertinoLocalizations.of(context).modalBarrierDismissLabel;
+    final task = Completer<void>();
+    final result = showCupertinoProgressDialog(context: context, future: () => task.future);
+    await tester.pump();
+    await tester.pump();
+
+    final dialog = tester.element(find.byType(CupertinoActivityIndicator));
+    expect(CupertinoTheme.of(dialog).primaryColor, color);
+    expect(ModalRoute.of(dialog)!.barrierLabel, label);
+    task.complete();
+    await tester.pumpAndSettle();
+    expect(await result, isA<Success<void>>());
   });
 
   testWidgets('disposing the navigator before the first dialog build cancels without starting the task',
@@ -125,7 +176,7 @@ void main() {
         MaterialApp(
           home: ValueListenableBuilder<bool>(
             valueListenable: showNestedNav,
-            builder: (_, show, __) {
+            builder: (_, show, _) {
               if (!show) return const SizedBox();
               return Navigator(
                 onGenerateRoute: (_) => MaterialPageRoute(
@@ -189,7 +240,7 @@ void main() {
         CupertinoApp(
           home: ValueListenableBuilder<bool>(
             valueListenable: showNestedNav,
-            builder: (_, show, __) {
+            builder: (_, show, _) {
               if (!show) return const SizedBox();
               return Navigator(
                 onGenerateRoute: (_) => CupertinoPageRoute(
