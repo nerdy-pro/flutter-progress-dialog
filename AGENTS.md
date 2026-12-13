@@ -11,11 +11,12 @@ Guidance for AI coding agents working in this repository.
 ```shell
 flutter pub get                                  # run in both root and example/ — analyze covers example/ and errors out without its deps
 dart analyze --fatal-infos                       # CI gate — infos fail the build, not just warnings
-flutter test                                     # full suite
+flutter test                                     # full suite on the VM
+flutter test --platform chrome                   # full suite on the web
 flutter test test/progress_dialog_test.dart      # single file
 flutter test --plain-name 'completes with some error'   # single test by name
 flutter pub publish --dry-run                    # CI gate — checks package metadata/pubignore
-cd example && flutter run                        # demo app (Material / Cupertino / custom / failure buttons)
+cd example && flutter run                        # demo app (Material / Cupertino / custom / cancellable / failure)
 ```
 
 Do not run `dart format .` — the codebase is formatted at ~120 columns while `dart format` defaults to 80, so it rewrites nearly every file. No format check runs in CI.
@@ -31,16 +32,18 @@ Everything lives in `lib/src/`; `lib/flutter_future_progress_dialog.dart` is the
 1. `NavigatorState` is resolved **before** any `await` and passed into `_callback` — the dialog's `BuildContext` may be unmounted by the time the task finishes (fixed in 1.5.0, regression-tested).
 2. A `DialogRoute` / `CupertinoDialogRoute` is pushed manually with `barrierDismissible: false`; Material also carries `InheritedTheme.capture(...)` so themes survive crossing into the root navigator.
 3. The route's child is wrapped in `ExactlyOnce` (`lib/src/exactly_once.dart`), which fires the task from a post-frame callback guarded by a `Completer` — `build` runs many times during the dialog animation, so this guarantees the future starts exactly once.
-4. On completion, `_callback` checks `route.isActive` and closes via `navigator.removeRoute(route, result)` — deliberately **not** `Navigator.pop()` (changed in 1.4.2), so a route someone else pushed on top is never popped by mistake.
-5. `showProgressDialog` force-unwraps the push future (`result!`); it relies on `removeRoute` always supplying a result, so any change to step 4 must preserve that.
+4. `_Outcome<T>` accepts the first result from task completion, route pop, or subtree disposal. A pop without a result or disposal yields `Cancelled<T>`. Keep the post-frame check in `track` for navigators disposed before the dialog's first build, when `ExactlyOnce.onDispose` cannot fire.
+5. `_callback` settles the task result **before** removing the route so disposal cannot overwrite it. If `route.isActive`, it calls `navigator.removeRoute(route, result)` to preserve any newer route pushed on top.
 
-Errors never escape: the private `Task<T>.result()` extension wraps the call in try/catch and converts to `Success` / `Failure`.
+The private `Task<T>.result()` extension converts task values to `Success` and catches synchronous and asynchronous task errors as `Failure` with the original stack trace.
 
-`showAdaptiveProgressDialog` branches on `dart:io` `Platform.isMacOS || Platform.isIOS`, which means the adaptive entry point is **not web-safe**; the Material and Cupertino entry points are.
+`showAdaptiveProgressDialog` reads `Theme.of(context).platform` to honor theme overrides and support Flutter Web. It selects Cupertino on iOS and macOS and Material elsewhere. Forward shared options such as `barrierColor` to both branches.
+
+Keep the Flutter SDK's Material and Cupertino imports in 2.x so existing apps retain their themes and localizations. Limit deprecation suppressions to these imports. Moving to standalone UI packages requires a major release.
 
 ### Result type
 
-`lib/src/result.dart` is a `sealed class ProgressDialogResult<T>` with `Success<T>` / `Failure<T>` subclasses, both with value equality. Exhaustive `switch` on it is the documented usage pattern, so adding a third variant is a breaking API change for every consumer.
+`lib/src/result.dart` defines the sealed `ProgressDialogResult<T>` with three value-equal variants, `Success<T>`, `Failure<T>`, and `Cancelled<T>`. Adding a variant breaks exhaustive switches. A nullable task returning null produces `Success<T>(null)`. Dismissing the dialog leaves any running task in progress and discards its eventual outcome.
 
 ### Testing
 
@@ -48,4 +51,6 @@ Widget tests drive the dialog through a `SchedulerBinding.addPostFrameCallback` 
 
 ## Release
 
-Version lives in `pubspec.yaml` with a matching `CHANGELOG.md` entry. Publishing is the manual `workflow_dispatch` workflow in `.github/workflows/publish.yaml`, which runs tests then publishes via OIDC through the `pub_publish` GitHub environment (approval-gated). `example/` is shipped to pub.dev; `.pubignore` excludes `img/`, build output, and IDE files.
+Keep the version in `pubspec.yaml`, `CHANGELOG.md`, and the local package entry in `example/pubspec.lock` in sync. Run `flutter pub publish --dry-run` to check the archive. It includes the example source and excludes generated platform scaffolding, agent instructions, images, build output, and IDE files.
+
+Pushing a `vMAJOR.MINOR.PATCH` tag triggers `.github/workflows/publish.yaml`. The workflow verifies the tag against `pubspec.yaml`, runs analysis and VM and Chrome tests, then publishes via OIDC after approval in the `pub_publish` GitHub environment.

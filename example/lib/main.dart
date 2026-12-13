@@ -1,4 +1,7 @@
+// Use the same built-in UI libraries as the 2.x package.
+// ignore: deprecated_member_use
 import 'package:flutter/cupertino.dart';
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_future_progress_dialog/flutter_future_progress_dialog.dart';
 

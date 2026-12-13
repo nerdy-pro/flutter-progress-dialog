@@ -108,7 +108,8 @@ The dialog is closed for you on every path, errors are captured instead of escap
 
 | | |
 |---|---|
-| **Dart SDK** | `^3.0.0` — Dart 3 is required for sealed classes and pattern matching |
+| **Flutter SDK** | `>=3.35.0` |
+| **Dart SDK** | `^3.9.0` |
 | **Dependencies** | None beyond the Flutter SDK |
 | **License** | MIT |
 
@@ -133,7 +134,7 @@ Or add it to `pubspec.yaml` manually:
 
 ```yaml
 dependencies:
-  flutter_future_progress_dialog: ^2.0.0
+  flutter_future_progress_dialog: ^2.0.1
 ```
 
 Then import it:
@@ -274,8 +275,8 @@ final result = await showProgressDialog(
 | `barrierLabel` | `String?` | `null` | all |
 | `barrierColor` | `Color?` | Material: dialog theme, then `Colors.black54`. Cupertino: the Cupertino default | all |
 | `requestFocus` | `bool?` | `null` | all |
-| `useSafeArea` | `bool` | `true` | Material, adaptive |
-| `traversalEdgeBehavior` | `TraversalEdgeBehavior?` | `closedLoop` | Material, adaptive |
+| `useSafeArea` | `bool` | `true` | Material, adaptive (Material only) |
+| `traversalEdgeBehavior` | `TraversalEdgeBehavior?` | `closedLoop` | Material, adaptive (Material only) |
 | `fullscreenDialog` | `bool` | `false` | Material |
 | `animationStyle` | `AnimationStyle?` | `null` | Material |
 

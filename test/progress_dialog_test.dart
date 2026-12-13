@@ -1,6 +1,9 @@
 import 'dart:async';
 
+// Exercise the same Flutter SDK widgets that 2.x consumers use.
+// ignore: deprecated_member_use
 import 'package:flutter/cupertino.dart';
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter_future_progress_dialog/flutter_future_progress_dialog.dart';
@@ -41,6 +44,64 @@ void main() {
     final result = await completer.future;
     expect(result.runtimeType, Success<String>);
     expect((result as Success<String>).value, 'ok');
+  });
+
+  testWidgets('disposing the navigator before the first dialog build cancels without starting the task',
+      (WidgetTester tester) async {
+    await tester.pumpWidget(const MaterialApp(home: Scaffold()));
+    var calls = 0;
+    ProgressDialogResult<int>? outcome;
+    showProgressDialog<int>(
+      context: tester.element(find.byType(Scaffold)),
+      future: () async => ++calls,
+    ).then((result) => outcome = result);
+
+    // Replace the navigator before the dialog has a subtree to dispose.
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump();
+
+    expect(outcome, isA<Cancelled<int>>());
+    expect(calls, 0);
+  });
+
+  testWidgets('a newer route stays open and rebuilding the dialog never restarts its task',
+      (WidgetTester tester) async {
+    await tester.pumpWidget(const MaterialApp(home: Scaffold()));
+    final context = tester.element(find.byType(Scaffold));
+    final navigator = Navigator.of(context);
+    final task = Completer<String>();
+    var calls = 0;
+    var builds = 0;
+    final result = showProgressDialog<String>(
+      context: context,
+      future: () {
+        calls++;
+        return task.future;
+      },
+      builder: (context) {
+        builds++;
+        // Subscribe to route changes so pushing another page triggers a rebuild.
+        return Text(ModalRoute.of(context)!.isCurrent ? 'Loading' : 'Covered');
+      },
+    );
+    await tester.pump();
+    await tester.pump();
+    expect(calls, 1);
+    final initialBuilds = builds;
+
+    navigator.push<void>(MaterialPageRoute(builder: (_) => const Text('New page')));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    expect(builds, greaterThan(initialBuilds));
+    task.complete('ok');
+    await tester.pumpAndSettle();
+
+    expect(calls, 1);
+    expect(await result, const Success<String>('ok'));
+    expect(find.text('New page'), findsOneWidget);
+    navigator.pop();
+    await tester.pumpAndSettle();
+    expect(navigator.canPop(), isFalse);
   });
 
   // Regression test: when the dialog is on a nested navigator and that navigator
@@ -405,6 +466,23 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+
+  test('Failure.unwrap preserves the original error and stack trace', () {
+    final error = Exception('task failed');
+    final trace = StackTrace.current;
+    try {
+      Failure<String>(error, trace).unwrap();
+      fail('Expected unwrap to throw');
+    } catch (caught, stackTrace) {
+      expect(caught, same(error));
+      expect(stackTrace.toString(), trace.toString());
+    }
+  });
+
+  test('Failure.unwrap throws the same error when no stack trace was supplied', () {
+    final error = Exception('task failed');
+    expect(Failure<String>(error).unwrap, throwsA(same(error)));
+  });
 
   group('Cancelled', () {
     test('reports itself as neither success nor error', () {
@@ -774,7 +852,7 @@ void main() {
   // process happens to be running on.
   group('adaptive platform selection', () {
     Future<Completer<void>> pumpAdaptive(
-        WidgetTester tester, TargetPlatform platform) async {
+        WidgetTester tester, TargetPlatform platform, {Color? barrierColor}) async {
       final task = Completer<void>();
 
       await tester.pumpWidget(
@@ -787,6 +865,7 @@ void main() {
                   showAdaptiveProgressDialog<void>(
                     context: context,
                     future: () => task.future,
+                    barrierColor: barrierColor,
                   ).ignore();
                 });
                 return Container();
@@ -800,6 +879,19 @@ void main() {
       await tester.pump(const Duration(milliseconds: 300));
 
       return task;
+    }
+
+    for (final platform in [TargetPlatform.iOS, TargetPlatform.macOS, TargetPlatform.android]) {
+      testWidgets('forwards a custom barrier color on $platform', (WidgetTester tester) async {
+        const color = Color(0x80445566);
+        final task = await pumpAdaptive(tester, platform, barrierColor: color);
+        final indicator = find.byWidgetPredicate(
+          (widget) => widget is CupertinoActivityIndicator || widget is CircularProgressIndicator,
+        );
+        expect(ModalRoute.of(tester.element(indicator))!.barrierColor, color);
+        task.complete();
+        await tester.pumpAndSettle();
+      });
     }
 
     for (final platform in [TargetPlatform.iOS, TargetPlatform.macOS]) {

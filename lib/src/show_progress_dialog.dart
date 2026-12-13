@@ -1,6 +1,9 @@
 import 'dart:async';
 
+// Keep Flutter's built-in UI libraries for compatibility with 2.x apps.
+// ignore: deprecated_member_use
 import 'package:flutter/cupertino.dart' as c;
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart' as m;
 import 'package:flutter/widgets.dart' as w;
 import 'package:flutter_future_progress_dialog/src/cupertino_progress_bar_dialog.dart';
@@ -84,7 +87,8 @@ class _Outcome<T> {
 /// * [barrierLabel] - Semantic label used for the modal barrier
 /// * [requestFocus] - Whether the dialog should request focus when opened
 /// * [traversalEdgeBehavior] - Determines dialog edge behavior when using keyboard traversal
-/// * [barrierColor] - Color of the modal barrier, defaults to black54
+/// * [barrierColor] - Color of the modal barrier. Defaults to the dialog theme's
+///   barrier color, falling back to [m.Colors.black54].
 /// * [useSafeArea] - Whether to respect system UI safe areas, defaults to true
 /// * [fullscreenDialog] - Whether this dialog is a fullscreen dialog
 /// * [animationStyle] - Style of the dialog animation
@@ -251,9 +255,11 @@ Future<ProgressDialogResult<T>> showCupertinoProgressDialog<T>({
 /// * [useRootNavigator] - Whether to show dialog above all screens, defaults to true
 /// * [anchorPoint] - Optional anchor point for the dialog position
 /// * [barrierLabel] - Semantic label used for the modal barrier
-/// * [traversalEdgeBehavior] - Determines dialog edge behavior when using keyboard traversal
-/// * [barrierColor] - Color of the modal barrier, defaults to black54
-/// * [useSafeArea] - Whether to respect system UI safe areas, defaults to true
+/// * [traversalEdgeBehavior] - Keyboard traversal behavior for Material dialogs only
+/// * [barrierColor] - Color of the modal barrier. Defaults to the Cupertino route's
+///   barrier color on iOS and macOS, or the Material dialog theme's barrier color
+///   with a fallback of [m.Colors.black54] elsewhere.
+/// * [useSafeArea] - Whether Material dialogs respect system UI safe areas, defaults to true
 /// * [requestFocus] - Whether the dialog should request focus when opened
 ///
 /// Returns a [ProgressDialogResult]: [Success] with the value, [Failure] with the
@@ -302,6 +308,7 @@ Future<ProgressDialogResult<T>> showAdaptiveProgressDialog<T>({
       useRootNavigator: useRootNavigator,
       anchorPoint: anchorPoint,
       barrierLabel: barrierLabel,
+      barrierColor: barrierColor,
       requestFocus: requestFocus,
     );
   }
