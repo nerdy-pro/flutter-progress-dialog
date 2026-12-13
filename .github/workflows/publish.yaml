@@ -4,7 +4,7 @@ on:
   push:
     tags:
       # Must align with the tag pattern configured on pub.dev: 'v{{version}}'.
-      # Creating a GitHub release with a new v2.0.0 tag pushes the tag and so
+      # Creating a GitHub release with a new v3.0.0 tag pushes the tag and so
       # triggers this workflow. pub.dev rejects automated publishing from any
       # workflow that was not triggered by a tag push, so this must stay a
       # `push: tags:` trigger — `release:` or `workflow_dispatch` will not work.
@@ -17,7 +17,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v3
+      - uses: actions/checkout@v7
 
       - name: Setup Flutter
         uses: subosito/flutter-action@v2
@@ -25,7 +25,9 @@ jobs:
           channel: 'stable'
 
       - name: Install dependencies
-        run: flutter pub get
+        run: |
+          flutter pub get
+          flutter pub get --directory example
 
       # Fail early with a clear message if the tag and pubspec.yaml disagree.
       # pub.dev would reject the upload anyway, but only after the whole
@@ -49,6 +51,9 @@ jobs:
       # Guards web support: a `dart:io` import in lib/ fails to compile here.
       - name: Run tests on web
         run: flutter test --platform chrome
+
+      - name: Publish dry run
+        run: flutter pub publish --dry-run
 
   publish:
     name: Publish to pub.dev

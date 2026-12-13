@@ -1,15 +1,12 @@
 import 'dart:async';
 
-// Keep Flutter's built-in UI libraries for compatibility with 2.x apps.
-// ignore: deprecated_member_use
-import 'package:flutter/cupertino.dart' as c;
-// ignore: deprecated_member_use
-import 'package:flutter/material.dart' as m;
+import 'package:cupertino_ui/cupertino_ui.dart' as c;
 import 'package:flutter/widgets.dart' as w;
 import 'package:flutter_future_progress_dialog/src/cupertino_progress_bar_dialog.dart';
 import 'package:flutter_future_progress_dialog/src/exactly_once.dart';
 import 'package:flutter_future_progress_dialog/src/progress_bar_dialog.dart';
 import 'package:flutter_future_progress_dialog/src/result.dart';
+import 'package:material_ui/material_ui.dart' as m;
 
 typedef Task<T> = Future<T> Function();
 

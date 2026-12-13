@@ -1,6 +1,6 @@
 name: flutter_future_progress_dialog
 description: Show a progress dialog while a Future runs and return the result. Supports Material, Cupertino, and adaptive styles with type-safe error handling.
-version: 2.0.1
+version: 3.0.0
 repository: https://github.com/nerdy-pro/flutter-progress-dialog
 issue_tracker: https://github.com/nerdy-pro/flutter-progress-dialog/issues
 
@@ -12,16 +12,16 @@ topics:
   - loading
 
 environment:
-  sdk: ^3.9.0
-  flutter: ">=3.35.0"
+  sdk: ^3.13.0
+  flutter: ">=3.47.0"
 
 dependencies:
+  cupertino_ui: ^1.1.8
   flutter:
     sdk: flutter
+  material_ui: ^1.13.0
 
 dev_dependencies:
   flutter_test:
     sdk: flutter
-  flutter_lints: ^3.0.1
-
-flutter:
+  flutter_lints: ^6.0.0

@@ -2,83 +2,53 @@ name: Flutter CI
 
 on:
   push:
-    branches: [ main ]
+    branches: [main]
   pull_request:
-    branches: [ main ]
+    branches: [main]
+  schedule:
+    - cron: '15 6 * * 1'
+
+permissions:
+  contents: read
 
 jobs:
-  analyze:
-    name: Analyze code
+  verify:
+    name: Flutter ${{ matrix.sdk }}
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        # Probe beta weekly without making it a pull request requirement.
+        sdk: ${{ fromJSON(github.event_name == 'schedule' && '["beta"]' || '["3.47.0", "stable"]') }}
     steps:
-      - uses: actions/checkout@v3
-
-      - name: Setup Flutter
-        uses: subosito/flutter-action@v2
+      - uses: actions/checkout@v7
+      - uses: subosito/flutter-action@v2
         with:
-          channel: 'stable'
+          channel: ${{ matrix.sdk == 'beta' && 'beta' || 'stable' }}
+          flutter-version: ${{ matrix.sdk == '3.47.0' && matrix.sdk || '' }}
 
       - name: Install dependencies
-        run: flutter pub get
+        run: |
+          flutter pub get
+          flutter pub get --directory example
 
-      - name: Analyze project source
+      - name: Analyze package and example
         run: dart analyze --fatal-infos
 
-  test:
-    name: Run tests
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@v3
+      - name: Run VM tests
+        run: flutter test --coverage
 
-      - name: Setup Flutter
-        uses: subosito/flutter-action@v2
+      - name: Upload stable coverage
+        if: matrix.sdk == 'stable'
+        uses: actions/upload-artifact@v7
         with:
-          channel: 'stable'
+          name: coverage
+          path: coverage/lcov.info
 
-      - name: Install dependencies
-        run: flutter pub get
-
-      - name: Run tests
-        run: flutter test
-
-  test_web:
-    name: Run tests on web
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@v3
-
-      - name: Setup Flutter
-        uses: subosito/flutter-action@v2
-        with:
-          channel: 'stable'
-
-      - name: Install dependencies
-        run: flutter pub get
-
-      # Guards web support: a `dart:io` import in lib/ fails to compile here.
-      # Chrome ships preinstalled on ubuntu-latest runners, so no setup action is
-      # needed — installing one shells out to apt, which can block on a dpkg lock
-      # and hang the job with no output.
-      - name: Run tests
+      - name: Run Chrome tests
         run: flutter test --platform chrome
 
-  dry_run:
-    name: Publish dry run
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@v3
-
-      - name: Setup Flutter
-        uses: subosito/flutter-action@v2
-        with:
-          channel: 'stable'
-
-      - name: Install dependencies
-        run: flutter pub get
-
-      - name: Pub.dev publish dry run
+      - name: Publish dry run
+        if: matrix.sdk == 'stable'
         run: flutter pub publish --dry-run

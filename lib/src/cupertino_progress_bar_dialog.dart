@@ -1,6 +1,4 @@
-// Keep Flutter's built-in UI library for compatibility with 2.x apps.
-// ignore: deprecated_member_use
-import 'package:flutter/cupertino.dart';
+import 'package:cupertino_ui/cupertino_ui.dart';
 
 const double _kDialogEdgePadding = 20.0;
 const double _kCupertinoProgressSize = 60.0;
@@ -18,7 +16,7 @@ const double _kCupertinoProgressSize = 60.0;
 ///   insetAnimationCurve: Curves.decelerate,
 /// )
 /// ```
-class CupertinoProgressBarDialog extends StatefulWidget {
+class CupertinoProgressBarDialog extends StatelessWidget {
   final Duration insetAnimationDuration;
   final Curve insetAnimationCurve;
 
@@ -36,48 +34,35 @@ class CupertinoProgressBarDialog extends StatefulWidget {
   });
 
   @override
-  State<StatefulWidget> createState() => _CupertinoProgressBarDialog();
-}
-
-class _CupertinoProgressBarDialog extends State<CupertinoProgressBarDialog> {
-  @override
   Widget build(BuildContext context) {
+    final mediaQuery = MediaQuery.of(context);
     return CupertinoUserInterfaceLevel(
       data: CupertinoUserInterfaceLevelData.elevated,
-      child: MediaQuery(
-        data: MediaQuery.of(context).copyWith(
-          textScaler: TextScaler.noScaling,
-        ),
-        child: LayoutBuilder(
-          builder: (context, constraints) {
-            return AnimatedPadding(
-              padding: MediaQuery.viewInsetsOf(context) +
-                  const EdgeInsets.symmetric(horizontal: 40.0, vertical: 24.0),
-              duration: widget.insetAnimationDuration,
-              curve: widget.insetAnimationCurve,
-              child: MediaQuery.removeViewInsets(
-                removeLeft: true,
-                removeTop: true,
-                removeRight: true,
-                removeBottom: true,
-                context: context,
-                child: Center(
-                  child: Container(
-                    margin: const EdgeInsets.symmetric(
-                        vertical: _kDialogEdgePadding),
-                    width: _kCupertinoProgressSize,
-                    height: _kCupertinoProgressSize,
-                    child: const CupertinoPopupSurface(
-                      child: Padding(
-                        padding: EdgeInsets.all(16),
-                        child: CupertinoActivityIndicator(),
-                      ),
-                    ),
-                  ),
+      child: AnimatedPadding(
+        padding: mediaQuery.viewInsets +
+            const EdgeInsets.symmetric(horizontal: 40.0, vertical: 24.0),
+        duration: insetAnimationDuration,
+        curve: insetAnimationCurve,
+        child: MediaQuery(
+          data: mediaQuery.copyWith(textScaler: TextScaler.noScaling).removeViewInsets(
+            removeLeft: true,
+            removeTop: true,
+            removeRight: true,
+            removeBottom: true,
+          ),
+          child: Center(
+            child: Container(
+              margin: const EdgeInsets.symmetric(vertical: _kDialogEdgePadding),
+              width: _kCupertinoProgressSize,
+              height: _kCupertinoProgressSize,
+              child: const CupertinoPopupSurface(
+                child: Padding(
+                  padding: EdgeInsets.all(16),
+                  child: CupertinoActivityIndicator(),
                 ),
               ),
-            );
-          },
+            ),
+          ),
         ),
       ),
     );

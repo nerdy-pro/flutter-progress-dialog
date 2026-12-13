@@ -1,16 +1,17 @@
-# example
+# Progress dialog example
 
-A new Flutter project.
+Run the app with Flutter 3.47.0 or later. From the repository root, run
 
-## Getting Started
+```sh
+cd example
+flutter pub get
+flutter run
+```
 
-This project is a starting point for a Flutter application.
+The example imports the standalone Material and Cupertino packages. Try the
+Material, Cupertino, and custom dialogs to see a successful result. The failure
+button shows the error in a snackbar. In the cancellable dialog, tap Cancel to
+dismiss the dialog while the task continues in the background.
 
-A few resources to get you started if this is your first Flutter project:
-
-- [Lab: Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Cookbook: Useful Flutter samples](https://docs.flutter.dev/cookbook)
-
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+If you downloaded only the published example source, run `flutter create .`
+in the example directory to regenerate the platform projects first.

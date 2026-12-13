@@ -9,6 +9,7 @@ pubspec.lock
 .ios/
 img
 build
+/coverage/
 
 # Repository guidance for coding agents.
 /AGENTS.md
