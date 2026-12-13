@@ -1,3 +1,5 @@
+// Keep Flutter's built-in UI library for compatibility with 2.x apps.
+// ignore: deprecated_member_use
 import 'package:flutter/cupertino.dart';
 
 const double _kDialogEdgePadding = 20.0;

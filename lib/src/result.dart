@@ -41,11 +41,14 @@ sealed class ProgressDialogResult<T> {
   /// Creates a cancelled result
   static ProgressDialogResult<T> cancelled<T>() => Cancelled<T>();
 
-  /// Unwraps the result, returning the success value, throwing the error, or
-  /// throwing a [ProgressDialogCancelledException] if the dialog was dismissed
+  /// Returns the success value or throws the error with its original stack
+  /// trace when available. Throws [ProgressDialogCancelledException] if the
+  /// dialog was dismissed.
   T unwrap() {
     return switch (this) {
       Success(:final value) => value,
+      Failure(:final error, :final stackTrace?) =>
+        Error.throwWithStackTrace(error, stackTrace),
       Failure(:final error) => throw error,
       Cancelled() => throw const ProgressDialogCancelledException(),
     };

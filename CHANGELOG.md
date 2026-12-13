@@ -1,3 +1,10 @@
+## 2.0.1
+
+* Fixed `showAdaptiveProgressDialog` ignoring `barrierColor` on iOS and macOS.
+* `Failure.unwrap()` now preserves the original stack trace when available.
+* Declared the minimum SDK versions required by the dialog APIs in use
+  (Flutter 3.35.0 and Dart 3.9.0).
+
 ## 2.0.0
 
 ### Breaking changes

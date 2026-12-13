@@ -10,6 +10,10 @@ pubspec.lock
 img
 build
 
+# Repository guidance for coding agents.
+/AGENTS.md
+/CLAUDE.md
+
 # Generated platform scaffolding for the example app.
 # Not needed by consumers; recreate with `flutter create .` inside example/.
 example/android/
