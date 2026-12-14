@@ -1,6 +1,6 @@
 # flutter_future_progress_dialog
 
-**Show a progress dialog in Flutter while a `Future` runs, then get the result back — Material, Cupertino, and platform-adaptive styles with type-safe results.**
+Show a Material, Cupertino, or platform-adaptive progress dialog while a `Future` runs.
 
 [![Pub Version](https://img.shields.io/pub/v/flutter_future_progress_dialog)](https://pub.dev/packages/flutter_future_progress_dialog)
 [![Pub Points](https://img.shields.io/pub/points/flutter_future_progress_dialog)](https://pub.dev/packages/flutter_future_progress_dialog/score)
@@ -8,9 +8,9 @@
 
 ![Animated demo of a Flutter progress dialog showing a loading spinner while an async task runs on iPhone](https://raw.githubusercontent.com/nerdy-pro/flutter-progress-dialog/main/img/flutter_progress_dialog.gif)
 
-`flutter_future_progress_dialog` is a Flutter package that displays a modal loading dialog for the lifetime of an asynchronous task and returns a type-safe `ProgressDialogResult<T>` describing the outcome: `Success`, `Failure`, or `Cancelled`. A single `await` replaces the usual show-dialog, try-catch, pop-dialog boilerplate.
+A single `await` returns a `ProgressDialogResult<T>`. Use `Success` to read the value, `Failure` to inspect the error, or `Cancelled` to handle early dismissal.
 
-Developed and maintained by [Nerdy Pro](https://nerdy.pro).
+[Nerdy Pro](https://nerdy.pro) develops and maintains [Flutter Future Progress Dialog](https://nerdy.pro/open-source/flutter-progress-dialog).
 
 ## Contents
 
@@ -25,13 +25,14 @@ Developed and maintained by [Nerdy Pro](https://nerdy.pro).
 - [Migrating from 2.x](#migrating-from-2x)
 - [Migrating from 1.x](#migrating-from-1x)
 - [Known limitations](#known-limitations)
+- [Contributing](#contributing)
 - [License](#license)
 
 ## Quick start
 
 Version 3 uses Flutter's standalone UI packages. If your app still uses the SDK's Material or Cupertino imports, [check the migration guide](#migrating-from-2x) before upgrading.
 
-After [installation](#installation), call `showProgressDialog` from a widget under `MaterialApp` from `material_ui`.
+After [installation](#installation), call `showProgressDialog` from a widget below the `MaterialApp` provided by `material_ui`.
 
 ```dart
 import 'package:flutter/widgets.dart';
@@ -59,11 +60,11 @@ Future<void> onButtonPressed(BuildContext context) async {
 }
 ```
 
-The dialog appears immediately, stays on screen until `fetchData` completes, and closes itself. The `await` resolves with the result.
+Pass `fetchData` without parentheses so the task starts once the dialog appears.
 
 ## Why use flutter_future_progress_dialog
 
-Showing a loading dialog around an async call in plain Flutter means opening a route, remembering to close it on every exit path, and guarding the `BuildContext` across the `await`:
+With `showDialog`, you have to close the route on both success and failure. If you use the widget's `BuildContext` after `await`, you also need to check `context.mounted`.
 
 ```dart
 // Without the package
@@ -92,21 +93,18 @@ Future<void> onButtonPressed(BuildContext context) async {
 }
 ```
 
-The dialog is closed for you on every path, errors are captured instead of escaping, and the compiler forces you to handle each outcome because `ProgressDialogResult<T>` is a sealed class.
+`showProgressDialog` closes its own route, even if another route opens while the task runs. If the task throws, you get a `Failure` with the original stack trace.
 
-**Use `flutter_future_progress_dialog` when** you have a discrete async task — a network call, a file write, a sign-in — that should block interaction until it finishes.
+Use a modal dialog when you need to block interaction during a task such as signing in or saving a file.
 
-**Use something else when** you need determinate progress (a percentage bar), inline loading state inside a page rather than a modal, or a task the user can genuinely abort mid-flight. See [Known limitations](#known-limitations).
+For inline loading indicators, percentage bars, or tasks that need a stop button, see [Known limitations](#known-limitations).
 
 ## Features
 
-- Show a modal progress dialog while a `Future` is running, and get its result back
-- Material, Cupertino, and platform-adaptive dialog styles
-- Custom dialog UI through a `builder` parameter
-- Type-safe `ProgressDialogResult<T>` with `Success`, `Failure`, and `Cancelled` variants
-- Errors captured with stack traces instead of thrown across the dialog boundary
-- Dismissal — Android back button, or a custom cancel button — reported as `Cancelled` rather than crashing
-- Nullable and `void` task types fully supported: a task returning `null` yields `Success(null)`, never `Cancelled`
+- Choose Material or Cupertino, or let the app's theme select the style.
+- Supply a custom widget with `builder`.
+- Handle values, errors with stack traces, and early dismissal in a single `switch`.
+- Run tasks that return `void` or a nullable value. A successful `null` result is `Success(null)`.
 
 ## Requirements and platform support
 
@@ -117,16 +115,7 @@ The dialog is closed for you on every path, errors are captured instead of escap
 | **UI packages** | [material_ui](https://pub.dev/packages/material_ui) and [cupertino_ui](https://pub.dev/packages/cupertino_ui) |
 | **License** | MIT |
 
-Supported platforms, as reported on [pub.dev](https://pub.dev/packages/flutter_future_progress_dialog):
-
-| Platform | Supported |
-|---|---|
-| Android | Yes |
-| iOS | Yes |
-| macOS | Yes |
-| Windows | Yes |
-| Linux | Yes |
-| Web | Yes |
+[pub.dev](https://pub.dev/packages/flutter_future_progress_dialog) lists support for Android, iOS, macOS, Windows, Linux, and Web.
 
 ## Installation
 
@@ -149,9 +138,9 @@ import 'package:flutter_future_progress_dialog/flutter_future_progress_dialog.da
 
 ## Usage
 
-### How do I show a loading dialog while a Future runs in Flutter?
+### Material dialog
 
-Call `showProgressDialog` with a `context` and a `future` callback. `showProgressDialog` displays a Material dialog containing a `CircularProgressIndicator`, keeps it on screen until the task completes, closes it, and resolves with a `ProgressDialogResult<T>`.
+`showProgressDialog` shows a `CircularProgressIndicator` in a Material dialog. It closes the dialog when the task finishes.
 
 ```dart
 final result = await showProgressDialog(
@@ -160,13 +149,13 @@ final result = await showProgressDialog(
 );
 ```
 
-Note that `future` takes a *callback* returning a `Future`, not a `Future` itself. The task starts when the dialog is on screen.
+The `future` parameter takes a callback that returns a `Future`. You can also pass `future: fetchData` directly.
 
-### How do I show an iOS-style progress dialog?
+### Cupertino and adaptive dialogs
 
-Call `showCupertinoProgressDialog` for an iOS-styled dialog built around `CupertinoActivityIndicator`, or `showAdaptiveProgressDialog` to select the style automatically — Cupertino on iOS and macOS, Material everywhere else.
+`showCupertinoProgressDialog` always shows a `CupertinoActivityIndicator`. `showAdaptiveProgressDialog` uses Cupertino on iOS and macOS and Material elsewhere.
 
-`showAdaptiveProgressDialog` reads `Theme.of(context).platform`, the same signal Flutter's own `showAdaptiveDialog` uses. An app that overrides `ThemeData.platform` gets the style it asked for, and the selection works on Flutter Web.
+Like Flutter's `showAdaptiveDialog`, the adaptive dialog reads `Theme.of(context).platform`. It respects `ThemeData.platform` overrides, including on the web.
 
 ```dart
 // Always iOS style
@@ -182,9 +171,9 @@ final result = await showAdaptiveProgressDialog(
 );
 ```
 
-### How do I use a custom progress dialog widget?
+### Custom dialogs
 
-Pass a `builder` to replace the default indicator with any widget. The dialog is still driven by the same task lifecycle.
+Pass a `builder` to replace the default dialog. The dialog still closes automatically when the task finishes.
 
 ```dart
 final result = await showProgressDialog(
@@ -196,9 +185,9 @@ final result = await showProgressDialog(
 );
 ```
 
-### How do I handle the result?
+### Handling results
 
-`ProgressDialogResult<T>` is a sealed class with three variants, so a `switch` over it is checked for exhaustiveness at compile time:
+Dart checks that a `switch` on the sealed `ProgressDialogResult<T>` covers all three variants.
 
 | Variant | Meaning | Carries |
 |---|---|---|
@@ -220,7 +209,7 @@ switch (result) {
 }
 ```
 
-Convenience members are available when a full `switch` is more than you need:
+You can also inspect or transform a result without a `switch`.
 
 ```dart
 result.isSuccess;   // true if Success
@@ -232,9 +221,9 @@ result.map((v) => v.toString());     // transforms a Success value, passes the r
 result.flatMap((v) => otherResult);  // chains results
 ```
 
-### Can the user cancel the progress dialog?
+### Dismissing the dialog
 
-The dialog ignores taps on the modal barrier, but it is still a route. The Android back button pops it, and a custom `builder` can render its own cancel button that calls `Navigator.pop`. Either way, the `await` resolves with `Cancelled<T>` instead of crashing.
+Tapping outside the dialog has no effect. Users can dismiss it with the Android back button or a custom button that calls `Navigator.pop`. Both return `Cancelled<T>`.
 
 ```dart
 final result = await showProgressDialog(
@@ -255,7 +244,7 @@ final result = await showProgressDialog(
 );
 ```
 
-**The task itself is not interrupted.** Dart futures cannot be cancelled, so the work runs to completion in the background and its result — value or error — is discarded. If the work must actually stop, give the task its own cancellation mechanism, such as a `CancelToken` on your HTTP client.
+Dismissing the dialog leaves the task running. The package discards any value or error the task produces later. To stop the work, use a cancellation mechanism such as your HTTP client's `CancelToken`.
 
 ## API reference
 
@@ -263,8 +252,8 @@ final result = await showProgressDialog(
 
 | Function | Dialog style | Returns |
 |---|---|---|
-| `showProgressDialog<T>` | Material — `Dialog` with a `CircularProgressIndicator` | `Future<ProgressDialogResult<T>>` |
-| `showCupertinoProgressDialog<T>` | Cupertino — `CupertinoPopupSurface` with a `CupertinoActivityIndicator` | `Future<ProgressDialogResult<T>>` |
+| `showProgressDialog<T>` | Material `Dialog` with a `CircularProgressIndicator` | `Future<ProgressDialogResult<T>>` |
+| `showCupertinoProgressDialog<T>` | `CupertinoPopupSurface` with a `CupertinoActivityIndicator` | `Future<ProgressDialogResult<T>>` |
 | `showAdaptiveProgressDialog<T>` | Cupertino on iOS and macOS, Material elsewhere, per `Theme.of(context).platform` | `Future<ProgressDialogResult<T>>` |
 
 ### Parameters
@@ -288,41 +277,41 @@ final result = await showProgressDialog(
 
 | Type | Description |
 |---|---|
-| `ProgressDialogResult<T>` | Sealed result type; one of `Success<T>`, `Failure<T>`, `Cancelled<T>` |
+| `ProgressDialogResult<T>` | Sealed type with `Success<T>`, `Failure<T>`, and `Cancelled<T>` variants |
 | `Task<T>` | Typedef for `Future<T> Function()`, the shape of the `future` parameter |
 | `ProgressDialogCancelledException` | Thrown by `unwrap()` when the result is `Cancelled` |
 
-A complete working app covering the Material, Cupertino, custom, cancellable, and failure cases is in the [example directory](https://github.com/nerdy-pro/flutter-progress-dialog/tree/main/example).
+The [example app](https://github.com/nerdy-pro/flutter-progress-dialog/tree/main/example) shows Material and Cupertino dialogs, custom widgets, dismissal, and error handling.
 
 ## FAQ
 
 ### Does dismissing the dialog cancel the Future?
 
-No. Dismissing the dialog resolves the `await` with `Cancelled<T>`, but the underlying task keeps running to completion in the background and its result is discarded. Dart futures have no built-in cancellation, so `flutter_future_progress_dialog` cannot interrupt work already in flight.
+No. Dart futures have no built-in cancellation. [Dismissing the dialog](#dismissing-the-dialog) returns `Cancelled<T>` while the task continues.
 
 ### Can the user dismiss the progress dialog by tapping outside it?
 
-No. `flutter_future_progress_dialog` sets `barrierDismissible: false`, so taps on the modal barrier are ignored. The Android back button still pops the dialog, which yields `Cancelled<T>`.
+No. All three functions set `barrierDismissible: false`. The Android back button still works.
 
 ### How do I handle errors thrown by the task?
 
-Errors are caught for you. If the task throws, the dialog closes and the call resolves with `Failure<T>`, carrying the `error` and its `stackTrace`. Nothing is rethrown across the `await`, so a `try`/`catch` around `showProgressDialog` is unnecessary.
+Handle `Failure<T>` in the [result switch](#handling-results). It contains the original `error` and `stackTrace`, so you don't need a `try`/`catch` for task errors.
 
 ### Does it work with `Future<void>` or a nullable type?
 
-Yes. A `Future<void>` task yields `Success<void>`, and a task returning `null` yields `Success<T>(null)` — a `null` value is never confused with cancellation, because `Cancelled` is a distinct type rather than an absent value.
+Yes. A successful `Future<void>` yields `Success<void>`. A task that returns `null` yields `Success<T>(null)`. Only early dismissal yields `Cancelled<T>`.
 
-### Does flutter_future_progress_dialog support Flutter Web?
+### Does it work on Flutter Web?
 
-Yes. `flutter_future_progress_dialog` supports all six Flutter platforms — Android, iOS, macOS, Windows, Linux, and Web. Platform detection in `showAdaptiveProgressDialog` goes through `Theme.of(context).platform` rather than `dart:io`, so nothing is host-specific.
+Yes. The [adaptive dialog](#cupertino-and-adaptive-dialogs) reads the platform from the theme without using `dart:io`.
 
 ### What is the difference between the three functions?
 
-`showProgressDialog` always renders a Material dialog, `showCupertinoProgressDialog` always renders an iOS-style dialog, and `showAdaptiveProgressDialog` picks between them based on `Theme.of(context).platform`. All three take the same task callback and return the same `ProgressDialogResult<T>`.
+Only the adaptive function chooses a style at runtime. All three accept the same task callback and return the same result type. See the [function comparison](#functions).
 
 ### Do I need to check `context.mounted` after awaiting?
 
-Yes, if you use the `BuildContext` afterwards. `showProgressDialog` closes its own dialog, but your `context` may still have been unmounted while the task was running, so guard any subsequent use of it as you would after any `await`.
+Yes, if you use `context` again. Your widget may have unmounted while the task was running.
 
 ## Migrating from 2.x
 
@@ -330,7 +319,7 @@ Version 3 keeps the dialog functions and result types from 2.x. The breaking cha
 
 **If your app still uses the SDK's UI libraries**, keep `flutter_future_progress_dialog: ^2.0.0` until you migrate. Flutter documents [using migrated dependencies in an unmigrated app](https://docs.flutter.dev/release/breaking-changes/material-ui-and-cupertino-ui#using-migrated-dependencies-in-an-unmigrated-app), including the limits of temporary workarounds.
 
-**To upgrade to 3.x**, follow these steps.
+### Upgrading to 3.x
 
 1. Use Flutter 3.47.0 or later with Dart 3.13.0 or later.
 2. Follow [Flutter's UI migration guide](https://docs.flutter.dev/release/breaking-changes/material-ui-and-cupertino-ui). Add the UI packages your app imports directly and update the imports in your app root, custom dialog builders, and tests.
@@ -349,9 +338,7 @@ Version 2.0.0 introduced two breaking changes. If you are upgrading directly to 
 
 ### `ProgressDialogResult` has a third variant
 
-`Cancelled<T>` was added so that dismissing the dialog reports an outcome instead
-of crashing. `ProgressDialogResult` is sealed, so any exhaustive `switch` over a
-result now fails to compile with a message like:
+Version 2 added `Cancelled<T>` for early dismissal. Previously, dismissing the dialog could cause a crash. If your `switch` only covers `Success` and `Failure`, Dart now reports an error like this:
 
 ```
 The type 'ProgressDialogResult<String>' isn't exhaustively matched by the switch
@@ -371,32 +358,25 @@ switch (result) {
 }
 ```
 
-If you would rather not handle cancellation distinctly, treat it like a failure:
+To ignore cancellation, return early.
 
 ```dart
 if (result.isCancelled) return;
 ```
 
-Code using `isSuccess`, `isError`, `unwrap()`, `map()`, or `flatMap()` keeps
-compiling unchanged. Be aware that `unwrap()` now throws
-`ProgressDialogCancelledException` for a cancelled result, and that a `Success`
-holding `null` is still a `Success` — it is never reported as `Cancelled`.
+Existing calls to `isSuccess`, `isError`, `unwrap()`, `map()`, and `flatMap()` still compile. `unwrap()` now throws `ProgressDialogCancelledException` for `Cancelled`. A successful `null` value still yields `Success(null)`.
 
-### `showAdaptiveProgressDialog` follows the theme, not the host OS
+### `showAdaptiveProgressDialog` follows the app theme
 
-The style is now chosen from `Theme.of(context).platform`, matching Flutter's own
-`showAdaptiveDialog`. Previously it read the host operating system through
-`dart:io`.
+`showAdaptiveProgressDialog` now reads `Theme.of(context).platform`, just like Flutter's `showAdaptiveDialog`. Apps that override `ThemeData.platform` now get the corresponding dialog style. The old host OS check used `dart:io` and threw on Flutter Web.
 
-This only changes behaviour for apps that override `ThemeData.platform` — those
-now get the dialog style they asked for. It is also what makes the package work
-on Flutter Web, where the old check threw. To pin one style regardless of
-platform, call `showProgressDialog` or `showCupertinoProgressDialog` directly.
+To use a fixed style, call `showProgressDialog` or `showCupertinoProgressDialog` directly.
 
 ## Known limitations
 
-- **The task cannot be aborted.** Cancellation dismisses the dialog, not the work. See [Can the user cancel the progress dialog?](#can-the-user-cancel-the-progress-dialog)
-- **No determinate progress.** The dialog shows an indeterminate spinner; there is no percentage or step reporting.
+- The package shows a modal dialog. For inline loading, put a progress indicator in your page's widget tree.
+- The default spinner shows no percentage or step count. The package has no API for reporting progress.
+- [Dismissing the dialog](#dismissing-the-dialog) leaves the task running. Your app must handle stopping the work.
 
 ## Contributing
 
@@ -404,4 +384,4 @@ Issues and pull requests are welcome at [github.com/nerdy-pro/flutter-progress-d
 
 ## License
 
-MIT License. See [LICENSE](LICENSE) for details.
+MIT License. Copyright © 2023–2026 [Nerdy Pro Limited](https://nerdy.pro). See [LICENSE](LICENSE) for details.
