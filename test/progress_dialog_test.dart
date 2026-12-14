@@ -115,14 +115,22 @@ void main() {
     expect(calls, 0);
   });
 
-  for (final (style, show) in [
-    ('Material', showProgressDialog<int>),
-    ('Cupertino', showCupertinoProgressDialog<int>),
+  for (final (style, show, platform) in [
+    ('Material', showProgressDialog<int>, null),
+    ('Cupertino', showCupertinoProgressDialog<int>, null),
+    ('adaptive iOS', showAdaptiveProgressDialog<int>, TargetPlatform.iOS),
+    ('adaptive Android', showAdaptiveProgressDialog<int>, TargetPlatform.android),
   ]) {
+    Future<BuildContext> pumpHost(WidgetTester tester) async {
+      await tester.pumpWidget(
+        MaterialApp(theme: ThemeData(platform: platform), home: const Scaffold()),
+      );
+      return tester.element(find.byType(Scaffold));
+    }
+
     testWidgets('popping the $style dialog in its first frame cancels without starting the task',
         (WidgetTester tester) async {
-      await tester.pumpWidget(const MaterialApp(home: Scaffold()));
-      final context = tester.element(find.byType(Scaffold));
+      final context = await pumpHost(tester);
       final navigator = Navigator.of(context);
       var calls = 0;
 
@@ -137,8 +145,7 @@ void main() {
 
     testWidgets('a throwing $style dialog builder fails without starting the task',
         (WidgetTester tester) async {
-      await tester.pumpWidget(const MaterialApp(home: Scaffold()));
-      final context = tester.element(find.byType(Scaffold));
+      final context = await pumpHost(tester);
       final navigator = Navigator.of(context);
       final error = StateError('builder failed');
       final trace = StackTrace.current;
@@ -161,46 +168,52 @@ void main() {
       expect(navigator.canPop(), isFalse);
     });
 
-    testWidgets('a throwing $style dialog rebuild fails while preserving the newer route',
-        (WidgetTester tester) async {
-      await tester.pumpWidget(const MaterialApp(home: Scaffold()));
-      final context = tester.element(find.byType(Scaffold));
-      final navigator = Navigator.of(context);
-      final error = StateError('rebuild failed');
-      final task = Completer<int>();
-      var calls = 0;
-      ProgressDialogResult<int>? outcome;
+    for (final (completion, fails) in [('value', false), ('error', true)]) {
+      testWidgets('a failed $style rebuild preserves the newer route and ignores a late $completion',
+          (WidgetTester tester) async {
+        final context = await pumpHost(tester);
+        final navigator = Navigator.of(context);
+        final error = StateError('rebuild failed');
+        final task = Completer<int>();
+        var calls = 0;
+        ProgressDialogResult<int>? outcome;
 
-      show(
-        context: context,
-        future: () {
-          calls++;
-          return task.future;
-        },
-        builder: (context) {
-          if (!ModalRoute.of(context)!.isCurrent) throw error;
-          return const Text('Loading');
-        },
-      ).then((result) => outcome = result);
-      await tester.pump();
-      await tester.pump();
-      expect(calls, 1);
+        show(
+          context: context,
+          future: () {
+            calls++;
+            return task.future;
+          },
+          builder: (context) {
+            if (!ModalRoute.of(context)!.isCurrent) throw error;
+            return const Text('Loading');
+          },
+        ).then((result) => outcome = result);
+        await tester.pump();
+        await tester.pump();
+        expect(calls, 1);
 
-      navigator.push<void>(MaterialPageRoute(builder: (_) => const Text('New page')));
-      await tester.pumpAndSettle();
-      expect(tester.takeException(), isNull);
-      expect(outcome, isA<Failure<int>>());
-      expect((outcome as Failure<int>).error, same(error));
-      expect(find.text('New page'), findsOneWidget);
-      navigator.pop();
-      await tester.pumpAndSettle();
-      expect(navigator.canPop(), isFalse);
+        navigator.push<void>(MaterialPageRoute(builder: (_) => const Text('New page')));
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+        expect(outcome, isA<Failure<int>>());
+        expect((outcome as Failure<int>).error, same(error));
+        expect(find.text('New page'), findsOneWidget);
+        navigator.pop();
+        await tester.pumpAndSettle();
+        expect(navigator.canPop(), isFalse);
 
-      task.complete(42);
-      await tester.pumpAndSettle();
-      expect(tester.takeException(), isNull);
-      expect(calls, 1);
-    });
+        if (fails) {
+          task.completeError(StateError('task failed after the dialog closed'));
+        } else {
+          task.complete(42);
+        }
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+        expect((outcome as Failure<int>).error, same(error));
+        expect(calls, 1);
+      });
+    }
   }
 
   testWidgets('a newer route stays open and rebuilding the dialog never restarts its task',
