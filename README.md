@@ -127,7 +127,7 @@ Or add it to `pubspec.yaml` manually:
 
 ```yaml
 dependencies:
-  flutter_future_progress_dialog: ^3.0.0
+  flutter_future_progress_dialog: ^3.0.1
 ```
 
 Then import it:
@@ -331,7 +331,7 @@ Version 3 keeps the dialog functions and result types from 2.x. The breaking cha
    | `package:flutter/material.dart` | `package:material_ui/material_ui.dart` |
    | `package:flutter/cupertino.dart` | `package:cupertino_ui/cupertino_ui.dart` |
 
-3. Set `flutter_future_progress_dialog: ^3.0.0` in `pubspec.yaml` and run `flutter pub get`.
+3. Set `flutter_future_progress_dialog: ^3.0.1` in `pubspec.yaml` and run `flutter pub get`.
 4. Open the dialogs your app uses and check their colors, localizations, and any `ThemeData.platform` overrides. Existing task callbacks and result switches need no changes.
 
 ## Migrating from 1.x
