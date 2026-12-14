@@ -33,9 +33,8 @@ Future<void> _callback<T>(
 
 typedef _Settle<T> = void Function(ProgressDialogResult<T> result);
 
-/// Drives the returned future from whichever of three things happens first: the
-/// task delivering a result, the route being popped, or the route's subtree
-/// being torn down.
+/// The first task result, builder error, route pop, or subtree teardown
+/// determines the returned future's result.
 ///
 /// The last case is why this exists. When a [w.Navigator] is disposed it force-
 /// disposes its routes without completing `Route.popped`, so a future derived
@@ -50,6 +49,37 @@ class _Outcome<T> {
     if (!_completer.isCompleted) {
       _completer.complete(result);
     }
+  }
+
+  w.Widget buildDialog(
+    w.NavigatorState navigator,
+    w.Route<ProgressDialogResult<T>> route,
+    Task<T> task,
+    w.Widget Function() buildChild,
+  ) {
+    final w.Widget child;
+    try {
+      child = buildChild();
+    } catch (error, stackTrace) {
+      if (route.isActive && !_completer.isCompleted) {
+        final failure = Failure<T>(error, stackTrace);
+        // A failed rebuild disposes the previous ExactlyOnce this frame.
+        // Settle before disposal, then remove the route after build finishes.
+        settle(failure);
+        w.WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (route.isActive) {
+            navigator.removeRoute(route, failure);
+          }
+        });
+      }
+      return const w.SizedBox.shrink();
+    }
+
+    return ExactlyOnce(
+      callback: () => _callback(navigator, task, route, settle),
+      onDispose: () => settle(Cancelled<T>()),
+      child: child,
+    );
   }
 
   /// Wires up the route-popped and never-installed paths, and returns the
@@ -96,11 +126,12 @@ class _Outcome<T> {
 /// * [animationStyle] - Style of the dialog animation
 ///
 /// Returns a [ProgressDialogResult]: [Success] with the value, [Failure] with the
-/// error details if the future fails, or [Cancelled] if the dialog is dismissed
-/// before the task delivers a result — for example by the Android back button, or
-/// by a custom [builder] that calls `Navigator.pop`. If the dialog is dismissed
-/// before the task starts, [future] is never called. A running task continues
-/// to completion and its result is discarded.
+/// original error and stack trace if [future] fails or [builder] throws, or
+/// [Cancelled] if the dialog is dismissed before the task delivers a result.
+///
+/// If the dialog closes due to dismissal or a builder error before the task
+/// starts, [future] is never called. A running task continues to completion
+/// and its result is discarded.
 ///
 /// Example:
 /// ```dart
@@ -147,10 +178,11 @@ Future<ProgressDialogResult<T>> showProgressDialog<T>({
 
   route = m.DialogRoute<ProgressDialogResult<T>>(
     context: context,
-    builder: (context) => ExactlyOnce(
-      callback: () => _callback(navigator, future, route, outcome.settle),
-      onDispose: () => outcome.settle(Cancelled<T>()),
-      child: builder?.call(context) ?? const ProgressBarDialog(),
+    builder: (context) => outcome.buildDialog(
+      navigator,
+      route,
+      future,
+      () => builder?.call(context) ?? const ProgressBarDialog(),
     ),
     barrierColor: barrierColor ??
         m.DialogTheme.of(context).barrierColor ??
@@ -187,11 +219,12 @@ Future<ProgressDialogResult<T>> showProgressDialog<T>({
 /// * [requestFocus] - Whether the dialog should request focus when opened
 ///
 /// Returns a [ProgressDialogResult]: [Success] with the value, [Failure] with the
-/// error details if the future fails, or [Cancelled] if the dialog is dismissed
-/// before the task delivers a result — for example by the Android back button, or
-/// by a custom [builder] that calls `Navigator.pop`. If the dialog is dismissed
-/// before the task starts, [future] is never called. A running task continues
-/// to completion and its result is discarded.
+/// original error and stack trace if [future] fails or [builder] throws, or
+/// [Cancelled] if the dialog is dismissed before the task delivers a result.
+///
+/// If the dialog closes due to dismissal or a builder error before the task
+/// starts, [future] is never called. A running task continues to completion
+/// and its result is discarded.
 ///
 /// Example:
 /// ```dart
@@ -228,10 +261,11 @@ Future<ProgressDialogResult<T>> showCupertinoProgressDialog<T>({
   final outcome = _Outcome<T>();
 
   route = c.CupertinoDialogRoute<ProgressDialogResult<T>>(
-    builder: (context) => ExactlyOnce(
-      callback: () => _callback(navigator, future, route, outcome.settle),
-      onDispose: () => outcome.settle(Cancelled<T>()),
-      child: builder?.call(context) ?? const CupertinoProgressBarDialog(),
+    builder: (context) => outcome.buildDialog(
+      navigator,
+      route,
+      future,
+      () => builder?.call(context) ?? const CupertinoProgressBarDialog(),
     ),
     context: context,
     barrierDismissible: false,
@@ -267,11 +301,12 @@ Future<ProgressDialogResult<T>> showCupertinoProgressDialog<T>({
 /// * [requestFocus] - Whether the dialog should request focus when opened
 ///
 /// Returns a [ProgressDialogResult]: [Success] with the value, [Failure] with the
-/// error details if the future fails, or [Cancelled] if the dialog is dismissed
-/// before the task delivers a result — for example by the Android back button, or
-/// by a custom [builder] that calls `Navigator.pop`. If the dialog is dismissed
-/// before the task starts, [future] is never called. A running task continues
-/// to completion and its result is discarded.
+/// original error and stack trace if [future] fails or [builder] throws, or
+/// [Cancelled] if the dialog is dismissed before the task delivers a result.
+///
+/// If the dialog closes due to dismissal or a builder error before the task
+/// starts, [future] is never called. A running task continues to completion
+/// and its result is discarded.
 ///
 /// Example:
 /// ```dart

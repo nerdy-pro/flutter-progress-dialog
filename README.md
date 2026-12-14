@@ -185,6 +185,8 @@ final result = await showProgressDialog(
 );
 ```
 
+If `builder` throws, the dialog closes and returns a `Failure` with the original error and stack trace. A failure on the first build skips the task. If a later rebuild fails, the task keeps running and the package discards its result.
+
 ### Handling results
 
 Dart checks that a `switch` on the sealed `ProgressDialogResult<T>` covers all three variants.
@@ -192,7 +194,7 @@ Dart checks that a `switch` on the sealed `ProgressDialogResult<T>` covers all t
 | Variant | Meaning | Carries |
 |---|---|---|
 | `Success<T>` | The task completed | `value` |
-| `Failure<T>` | The task threw | `error`, `stackTrace` |
+| `Failure<T>` | The task or the dialog builder threw | `error`, `stackTrace` |
 | `Cancelled<T>` | The dialog was dismissed before the task delivered a result | nothing |
 
 ```dart
