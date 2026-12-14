@@ -1,3 +1,12 @@
+## 3.0.1
+
+* Dismissing a dialog before its task starts now skips the task and returns
+  `Cancelled`, even when the dialog closes during its first frame.
+* If a custom `builder` throws, the dialog now closes and returns `Failure`
+  with the original error and stack trace. A failure on the first build skips
+  the task. If a rebuild fails, the running task continues and its result is
+  discarded.
+
 ## 3.0.0
 
 ### Breaking changes
