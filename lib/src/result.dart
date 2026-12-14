@@ -120,9 +120,8 @@ class Failure<T> extends ProgressDialogResult<T> {
 /// be delivered — for example by the Android back button, or by a custom
 /// `builder` that calls `Navigator.pop`.
 ///
-/// The task itself is **not** interrupted. Dart futures cannot be cancelled, so
-/// the work keeps running to completion in the background and its result — value
-/// or error — is discarded.
+/// If the dialog is dismissed before the task starts, the task is skipped.
+/// A running task continues to completion and its value or error is discarded.
 class Cancelled<T> extends ProgressDialogResult<T> {
   const Cancelled();
 

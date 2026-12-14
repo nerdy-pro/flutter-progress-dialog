@@ -244,7 +244,7 @@ final result = await showProgressDialog(
 );
 ```
 
-Dismissing the dialog leaves the task running. The package discards any value or error the task produces later. To stop the work, use a cancellation mechanism such as your HTTP client's `CancelToken`.
+If the dialog closes before the task starts, the package skips the task. If the task is already running, it continues and the package discards its eventual value or error. To stop the work, use a cancellation mechanism such as your HTTP client's `CancelToken`.
 
 ## API reference
 
@@ -287,7 +287,7 @@ The [example app](https://github.com/nerdy-pro/flutter-progress-dialog/tree/main
 
 ### Does dismissing the dialog cancel the Future?
 
-No. Dart futures have no built-in cancellation. [Dismissing the dialog](#dismissing-the-dialog) returns `Cancelled<T>` while the task continues.
+No. [Dismissing the dialog](#dismissing-the-dialog) returns `Cancelled<T>`. Any work that has already started continues.
 
 ### Can the user dismiss the progress dialog by tapping outside it?
 
@@ -376,7 +376,7 @@ To use a fixed style, call `showProgressDialog` or `showCupertinoProgressDialog`
 
 - The package shows a modal dialog. For inline loading, put a progress indicator in your page's widget tree.
 - The default spinner shows no percentage or step count. The package has no API for reporting progress.
-- [Dismissing the dialog](#dismissing-the-dialog) leaves the task running. Your app must handle stopping the work.
+- [Dismissing the dialog](#dismissing-the-dialog) leaves any running task in progress. Your app must handle stopping the work.
 
 ## Contributing
 

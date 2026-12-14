@@ -115,6 +115,27 @@ void main() {
     expect(calls, 0);
   });
 
+  for (final (style, show) in [
+    ('Material', showProgressDialog<int>),
+    ('Cupertino', showCupertinoProgressDialog<int>),
+  ]) {
+    testWidgets('popping the $style dialog in its first frame cancels without starting the task',
+        (WidgetTester tester) async {
+      await tester.pumpWidget(const MaterialApp(home: Scaffold()));
+      final context = tester.element(find.byType(Scaffold));
+      final navigator = Navigator.of(context);
+      var calls = 0;
+
+      // Queue the pop before the dialog registers its own post-frame callback.
+      SchedulerBinding.instance.addPostFrameCallback((_) => navigator.pop());
+      final result = show(context: context, future: () async => ++calls);
+      await tester.pumpAndSettle();
+
+      expect(await result, isA<Cancelled<int>>());
+      expect(calls, 0);
+    });
+  }
+
   testWidgets('a newer route stays open and rebuilding the dialog never restarts its task',
       (WidgetTester tester) async {
     await tester.pumpWidget(const MaterialApp(home: Scaffold()));

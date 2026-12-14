@@ -16,6 +16,11 @@ Future<void> _callback<T>(
   w.Route<ProgressDialogResult<T>> route,
   _Settle<T> settle,
 ) async {
+  // The dialog can be popped before its first post-frame callback runs.
+  if (!route.isActive) {
+    return;
+  }
+
   final result = await task.result();
   // Settle before removing the route: tearing the route down fires the dialog's
   // onDispose, and the real result must win that race.
@@ -93,8 +98,9 @@ class _Outcome<T> {
 /// Returns a [ProgressDialogResult]: [Success] with the value, [Failure] with the
 /// error details if the future fails, or [Cancelled] if the dialog is dismissed
 /// before the task delivers a result — for example by the Android back button, or
-/// by a custom [builder] that calls `Navigator.pop`. The task itself is not
-/// interrupted in that case; it runs to completion and its result is discarded.
+/// by a custom [builder] that calls `Navigator.pop`. If the dialog is dismissed
+/// before the task starts, [future] is never called. A running task continues
+/// to completion and its result is discarded.
 ///
 /// Example:
 /// ```dart
@@ -183,8 +189,9 @@ Future<ProgressDialogResult<T>> showProgressDialog<T>({
 /// Returns a [ProgressDialogResult]: [Success] with the value, [Failure] with the
 /// error details if the future fails, or [Cancelled] if the dialog is dismissed
 /// before the task delivers a result — for example by the Android back button, or
-/// by a custom [builder] that calls `Navigator.pop`. The task itself is not
-/// interrupted in that case; it runs to completion and its result is discarded.
+/// by a custom [builder] that calls `Navigator.pop`. If the dialog is dismissed
+/// before the task starts, [future] is never called. A running task continues
+/// to completion and its result is discarded.
 ///
 /// Example:
 /// ```dart
@@ -262,8 +269,9 @@ Future<ProgressDialogResult<T>> showCupertinoProgressDialog<T>({
 /// Returns a [ProgressDialogResult]: [Success] with the value, [Failure] with the
 /// error details if the future fails, or [Cancelled] if the dialog is dismissed
 /// before the task delivers a result — for example by the Android back button, or
-/// by a custom [builder] that calls `Navigator.pop`. The task itself is not
-/// interrupted in that case; it runs to completion and its result is discarded.
+/// by a custom [builder] that calls `Navigator.pop`. If the dialog is dismissed
+/// before the task starts, [future] is never called. A running task continues
+/// to completion and its result is discarded.
 ///
 /// Example:
 /// ```dart
